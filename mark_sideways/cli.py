@@ -1,8 +1,8 @@
 import argparse
 import math
-import re
 import shutil
 import sys
+from itertools import pairwise
 
 from rich.console import Console
 from rich.markdown import Markdown
@@ -30,29 +30,20 @@ def down(filename):
 
 
 def chunkify(lines):
-    header = re.compile(r"^ {0,3}(#{1,6})(?:\n|\s+?(.*?)(?:\n|\s+?#+\s*?$))$")
-    codefence = re.compile(r"^( {0,3})((?:`|~){3,}) *(\S*)$")
-    in_codefence = False
-    breakpoints = []
-    for i, line in enumerate(lines):
-        if re.match(codefence, line):
-            in_codefence = not in_codefence
-            if in_codefence:
-                breakpoints.append(i)
-            else:
-                breakpoints.append(i + 1)
-        if re.match(header, line) and not in_codefence:
-            breakpoints.append(i)
+    """Align top-level headings, rules and fenced code with the source."""
+    # Use the renderer's block boundaries: --- can underline a heading or
+    # stand alone as a rule, and neither should split a nested block.
+    breakpoints = {0, len(lines)}
+    for token in Markdown("".join(lines)).parsed:
+        if token.level != 0 or token.map is None:
+            continue
+        start, stop = token.map
+        if token.type == "heading_open":
+            breakpoints.add(start)
+        elif token.type in {"hr", "fence"}:
+            breakpoints.update((start, stop))
 
-    out = []
-    for i, start in enumerate(breakpoints):
-        try:
-            stop = breakpoints[i + 1]
-        except IndexError:
-            stop = len(lines)
-        out.append("".join(lines[start:stop]))
-
-    return out
+    return ["".join(lines[a:b]) for a, b in pairwise(sorted(breakpoints))]
 
 
 def sideways(filename):
