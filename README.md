@@ -12,3 +12,12 @@ mark up example.md        # display markdown code rendered
 mark down example.md      # display markdown code with syntax highlighting
 mark sideways example.md  # display code and markdown side-by-side
 ```
+
+Use `--theme` to choose a [Pygments style](https://pygments.org/styles/) for
+Markdown source and rendered code blocks. The default is `monokai`.
+In sideways mode the table background follows the theme.
+
+```sh
+mark down example.md --theme perldoc
+mark sideways example.md --theme solarized-light
+```
